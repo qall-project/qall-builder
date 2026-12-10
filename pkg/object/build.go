@@ -2,12 +2,6 @@ package object
 
 import "io"
 
-type RegistryAuth struct {
-	ServerAddress string
-	Username      string
-	Password      string
-}
-
 type BuildRequest struct {
 	Payload         BuildPayload
 	TargetImageName string        // Repository / image name without tag (e.g. "qall-task" or "rg.fr-par.scw.cloud/uncs/qall-task")
