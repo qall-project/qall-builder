@@ -187,7 +187,7 @@ func buildExportEntry(req object.BuildRequest, imageTag string) (client.ExportEn
 }
 
 func staticAuthProvider(auth object.RegistryAuth) authprovider.AuthConfigProvider {
-	return func(_ context.Context, host string, _ []string) (types.AuthConfig, error) {
+	return func(_ context.Context, host string, _ []string, _ authprovider.ExpireCachedAuthCheck) (types.AuthConfig, error) {
 		if host == auth.ServerAddress {
 			return types.AuthConfig{
 				Username: auth.Username,
