@@ -1,0 +1,35 @@
+name: Deploy to PyPi
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  publish:
+    permissions:
+      contents: write
+      id-token: write
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./client
+
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Get version
+      id: version
+      run: |
+        version=$(sed -n 's/^ *version.*=.*"\([^"]*\)".*/\1/p' pyproject.toml)
+        echo "version=$version" >> $GITHUB_ENV
+        echo "Version : $version"
+
+    - name: Create and push tag
+      run: |
+        git tag "v${{ env.VERSION }}" || echo "Tag already exists"
+        git push origin "v${{ env.VERSION }}" || echo "Tag already pushed"
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
