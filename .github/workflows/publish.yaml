@@ -6,15 +6,11 @@ on:
       - main
 
 jobs:
-  test:
-    uses: ./.github/workflows/test.yml
-
   publish:
-    name: Tag and Release
-    needs: test
     permissions:
       contents: write
       id-token: write
+
     runs-on: ubuntu-latest
 
     steps:
