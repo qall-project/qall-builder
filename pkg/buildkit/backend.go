@@ -3,6 +3,7 @@ package buildkit
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"time"
@@ -175,7 +176,7 @@ func buildExportEntry(req object.BuildRequest, imageTag string) (client.ExportEn
 			Attrs: map[string]string{
 				"name": imageTag,
 			},
-			Output: func(_ map[string]string) (*os.File, error) {
+			Output: func(_ map[string]string) (io.WriteCloser, error) {
 				return f, nil
 			},
 		}, f, nil
