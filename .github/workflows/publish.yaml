@@ -1,4 +1,4 @@
-name: Deploy to PyPi
+name: Test and Publish Package
 
 on:
   push:
@@ -6,30 +6,45 @@ on:
       - main
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   publish:
+    name: Tag and Release
+    needs: test
     permissions:
       contents: write
       id-token: write
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./client
 
     steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-    - name: Get version
-      id: version
-      run: |
-        version=$(sed -n 's/^ *version.*=.*"\([^"]*\)".*/\1/p' pyproject.toml)
-        echo "version=$version" >> $GITHUB_ENV
-        echo "Version : $version"
+      - name: Read version from VERSION file
+        id: version
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          if [ -z "$version" ]; then
+            echo "VERSION file is empty"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Tag to publish: v$version"
 
-    - name: Create and push tag
-      run: |
-        git tag "v${{ env.VERSION }}" || echo "Tag already exists"
-        git push origin "v${{ env.VERSION }}" || echo "Tag already pushed"
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create and push Git tag
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists, skipping tag creation."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "Release $TAG"
+            git push origin "$TAG"
+            echo "Pushed tag $TAG"
+          fi
