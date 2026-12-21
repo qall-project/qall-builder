@@ -1,4 +1,4 @@
-package buildkit
+package builder
 
 import (
 	"context"
@@ -17,13 +17,13 @@ import (
 	"github.com/qall-project/qall-builder/pkg/object"
 )
 
-type Backend struct {
+type BuildKitBackend struct {
 	bk *client.Client
 }
 
 // NewBackend connects to a local or remote buildkitd daemon
 // (e.g. "unix:///run/buildkit/buildkitd.sock" or "tcp://127.0.0.1:1234").
-func NewBackend(ctx context.Context, addr string) (*Backend, error) {
+func NewBuildKitBackend(ctx context.Context, addr string) (*BuildKitBackend, error) {
 	if addr == "" {
 		addr = "unix:///run/buildkit/buildkitd.sock"
 	}
@@ -33,17 +33,17 @@ func NewBackend(ctx context.Context, addr string) (*Backend, error) {
 		return nil, fmt.Errorf("connect to buildkit (%s): %w", addr, err)
 	}
 
-	return &Backend{bk: bk}, nil
+	return &BuildKitBackend{bk: bk}, nil
 }
 
-func (b *Backend) Close() error {
+func (b *BuildKitBackend) Close() error {
 	if b.bk != nil {
 		return b.bk.Close()
 	}
 	return nil
 }
 
-func (b *Backend) Build(
+func (b *BuildKitBackend) Build(
 	ctx context.Context,
 	req object.BuildRequest,
 	imageTag string,
@@ -118,7 +118,7 @@ func (b *Backend) Build(
 
 // Prune runs BuildKit's native LRU garbage collector filtered strictly to Qall-managed layers.
 // Unrelated Docker builds and user images on the host are never touched.
-func (b *Backend) Prune(ctx context.Context, keepDuration time.Duration, keepBytes int64) (int64, error) {
+func (b *BuildKitBackend) Prune(ctx context.Context, keepDuration time.Duration, keepBytes int64) (int64, error) {
 	ch := make(chan client.UsageInfo)
 	var reclaimed int64
 

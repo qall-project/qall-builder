@@ -90,6 +90,13 @@ func (g *Generator) Render(payload object.BuildPayload, useLocalDevSDK bool) (st
 	}
 
 	baseImage := resolveBaseImage(payload.Image)
+	if err := validateSimpleToken("base image", baseImage, false); err != nil {
+		return "", err
+	}
+
+	if err := validateSimpleToken("runtime_qall_version", strings.TrimSpace(payload.RuntimeQallVersion), true); err != nil {
+		return "", err
+	}
 
 	var dockerfile strings.Builder
 	fmt.Fprintf(&dockerfile, "FROM %s\n", baseImage)
@@ -101,9 +108,14 @@ func (g *Generator) Render(payload object.BuildPayload, useLocalDevSDK bool) (st
 	dockerfile.WriteString("ENV PATH=\"/root/.local/bin:$PATH\"\n")
 
 	var toolInstall string
+
 	if useLocalDevSDK {
 		dockerfile.WriteString("COPY qall /qall-workspace/qall\n")
-		toolInstall = "RUN uv tool install /qall-workspace/qall --python 3.13"
+		dockerfile.WriteString(
+			"RUN uv export --project /qall-workspace/qall --frozen --format requirements-txt" +
+				" --no-hashes --no-dev --no-emit-workspace > /qall-constraints.txt\n",
+		)
+		toolInstall = "RUN uv tool install /qall-workspace/qall --python 3.13 --constraints /qall-constraints.txt"
 	} else {
 		toolInstall = fmt.Sprintf(
 			"RUN uv tool install qall%s --python 3.13",
@@ -217,4 +229,22 @@ func copyFilteredDir(srcDir, dstDir string) error {
 		}
 		return os.WriteFile(filepath.Join(dstDir, rel), data, info.Mode().Perm())
 	})
+}
+
+func validateSimpleToken(field, val string, allowEmpty bool) error {
+	if val == "" {
+		if allowEmpty {
+			return nil
+		}
+
+		return fmt.Errorf("dockerfile generator: %s must not be empty", field)
+	}
+
+	for _, r := range val {
+		if r <= 0x20 || r == 0x7f {
+			return fmt.Errorf("dockerfile generator: %s %q must not contain whitespace or control characters", field, val)
+		}
+	}
+
+	return nil
 }

@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/qall-project/qall-buikder/pkg/builder"
+	"github.com/qall-project/qall-buikder/pkg/dockerfile"
 	"github.com/qall-project/qall-builder/pkg/object"
 )
 
@@ -34,9 +36,11 @@ func (c *Config) setDefaults() {
 	if c.MaxConcurrency <= 0 {
 		c.MaxConcurrency = 2
 	}
+
 	if c.GCKeepDuration <= 0 {
 		c.GCKeepDuration = 24 * time.Hour
 	}
+
 	if c.GCKeepBytes <= 0 {
 		c.GCKeepBytes = 20 * 1024 * 1024 * 1024 // 20 GiB
 	}
@@ -48,9 +52,9 @@ type inflightCall struct {
 	err  error
 }
 
-type Builder struct {
-	backend   Backend
-	generator DockerfileGenerator
+type Core struct {
+	builder   builder.ImageBuilder
+	generator dockerfile.DockerfileGenerator
 	cfg       Config
 	sem       chan struct{}
 	logger    *slog.Logger
@@ -59,20 +63,20 @@ type Builder struct {
 	inflight map[string]*inflightCall
 }
 
-func NewBuilder(backend Backend, generator DockerfileGenerator, cfg Config, logger *slog.Logger) (*Builder, error) {
-	if backend == nil {
-		return nil, fmt.Errorf("builder: backend cannot be nil")
+func NewCore(builder builder.ImageBuilder, generator dockerfile.DockerfileGenerator, cfg Config, logger *slog.Logger) (*Core, error) {
+	if builder == nil {
+		return nil, fmt.Errorf("Core: builder cannot be nil")
 	}
 	if generator == nil {
-		return nil, fmt.Errorf("builder: dockerfile generator cannot be nil")
+		return nil, fmt.Errorf("Core: dockerfile generator cannot be nil")
 	}
 	cfg.setDefaults()
 	if logger == nil {
 		logger = slog.Default()
 	}
 
-	return &Builder{
-		backend:   backend,
+	return &Core{
+		builder:   builder,
 		generator: generator,
 		cfg:       cfg,
 		sem:       make(chan struct{}, cfg.MaxConcurrency),
@@ -84,7 +88,7 @@ func NewBuilder(backend Backend, generator DockerfileGenerator, cfg Config, logg
 // Build computes the content-addressed imageTag, deduplicates concurrent builds for that tag,
 // checks whether it already exists (unless ForceRebuild is set), enforces MaxConcurrency,
 // and executes the build.
-func (b *Builder) Build(ctx context.Context, req object.BuildRequest) (object.BuildResult, error) {
+func (b *Core) Build(ctx context.Context, req object.BuildRequest) (object.BuildResult, error) {
 	imageTag, err := b.generator.ComputeImageTag(req.TargetImageName, req.Payload, req.DevDir)
 	if err != nil {
 		return object.BuildResult{}, err
@@ -161,15 +165,15 @@ func (b *Builder) Build(ctx context.Context, req object.BuildRequest) (object.Bu
 		return object.BuildResult{}, err
 	}
 
-	res, err := b.backend.Build(ctx, req, imageTag, tmpDir, dockerfilePath)
+	res, err := b.builder.Build(ctx, req, imageTag, tmpDir, dockerfilePath)
 	call.res = res
 	call.err = err
 	return res, err
 }
 
 // RunGC triggers a single label-scoped LRU garbage collection pass.
-func (b *Builder) RunGC(ctx context.Context) (int64, error) {
-	reclaimed, err := b.backend.Prune(ctx, b.cfg.GCKeepDuration, b.cfg.GCKeepBytes)
+func (b *Core) RunGC(ctx context.Context) (int64, error) {
+	reclaimed, err := b.builder.Prune(ctx, b.cfg.GCKeepDuration, b.cfg.GCKeepBytes)
 	if err != nil {
 		return 0, err
 	}
@@ -178,7 +182,7 @@ func (b *Builder) RunGC(ctx context.Context) (int64, error) {
 }
 
 // StartGCWorker runs periodic label-scoped LRU garbage collection until ctx is canceled.
-func (b *Builder) StartGCWorker(ctx context.Context) {
+func (b *Core) StartGCWorker(ctx context.Context) {
 	if b.cfg.GCInterval <= 0 {
 		return
 	}
