@@ -1,6 +1,6 @@
 package object
 
-type RegistryAuth struct {
+type ImageRegistryAuth struct {
 	ServerAddress string
 	Username      string
 	Password      string
