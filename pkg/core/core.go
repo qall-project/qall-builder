@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/qall-project/qall-buikder/pkg/builder"
-	"github.com/qall-project/qall-buikder/pkg/dockerfile"
+	"github.com/qall-project/qall-builder/pkg/builder"
+	"github.com/qall-project/qall-builder/pkg/dockerfile"
 	"github.com/qall-project/qall-builder/pkg/object"
 )
 
@@ -29,7 +29,7 @@ type Config struct {
 
 	// ImageChecker is an optional hook (e.g. Docker ImageInspect or OCI HEAD) to skip builds
 	// when the content-addressed image tag already exists.
-	ImageChecker ImageChecker
+	ImageChecker builder.ImageChecker
 }
 
 func (c *Config) setDefaults() {

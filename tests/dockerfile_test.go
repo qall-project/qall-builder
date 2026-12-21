@@ -29,7 +29,7 @@ func TestGenerator_StandardPayload(t *testing.T) {
 		`LABEL org.qall.managed="true"`,
 		"WORKDIR /qall-workspace",
 		"RUN uv python install 3.13",
-		"RUN uv tool install qall==0.4.2 --python 3.13 --with numpy==2.1.0 --with scipy --with qiskit",
+		"RUN uv tool install 'qall==0.4.2' --python 3.13 --with 'numpy==2.1.0' --with 'scipy' --with 'qiskit'",
 	}
 	for _, snippet := range required {
 		if !strings.Contains(rendered, snippet) {
@@ -53,11 +53,17 @@ func TestGenerator_DefaultBaseImageAndNoVersionPin(t *testing.T) {
 	if !strings.Contains(rendered, "FROM "+dockerfile.DefaultBaseImage) {
 		t.Errorf("expected default base image %s, got:\n%s", dockerfile.DefaultBaseImage, rendered)
 	}
+
 	if !strings.Contains(rendered, "RUN uv tool install qall --python 3.13") {
 		t.Errorf("expected unpinned qall install, got:\n%s", rendered)
 	}
+
 	if strings.Contains(rendered, "libgl1") {
 		t.Errorf("did not expect extra system libs when requirements list is empty:\n%s", rendered)
+	}
+
+	if !strings.Contains(rendered, "RUN uv tool install 'qall' --python 3.13") {
+		t.Errorf("expected unpinned qall install, got:\n%s", rendered)
 	}
 }
 

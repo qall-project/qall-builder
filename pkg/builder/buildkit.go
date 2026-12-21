@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/docker/cli/cli/config/types"
@@ -64,8 +65,15 @@ func (b *BuildKitBackend) Build(
 	if err != nil {
 		return object.BuildResult{}, err
 	}
+
+	var succeeded bool
 	if outFile != nil {
-		defer outFile.Close()
+		defer func() {
+			_ = outFile.Close()
+			if !succeeded {
+				_ = os.Remove(req.LocalOutputPath)
+			}
+		}()
 	}
 
 	var sessions []session.Attachable
@@ -186,14 +194,25 @@ func buildExportEntry(req object.BuildRequest, imageTag string) (client.ExportEn
 	}
 }
 
-func staticAuthProvider(auth object.RegistryAuth) authprovider.AuthConfigProvider {
+func staticAuthProvider(auth object.ImageRegistryAuth) authprovider.AuthConfigProvider {
+	targetHost := normalizeRegistryHost(auth.ServerAddress)
+
 	return func(_ context.Context, host string, _ []string, _ authprovider.ExpireCachedAuthCheck) (types.AuthConfig, error) {
-		if host == auth.ServerAddress {
+		if normalizeRegistryHost(host) == targetHost {
 			return types.AuthConfig{
 				Username: auth.Username,
 				Password: auth.Password,
 			}, nil
 		}
+
 		return types.AuthConfig{}, nil
 	}
+}
+
+func normalizeRegistryHost(addr string) string {
+	addr = strings.TrimSpace(addr)
+	addr = strings.TrimPrefix(addr, "https://")
+	addr = strings.TrimPrefix(addr, "http://")
+	addr, _, _ = strings.Cut(addr, "/")
+	return strings.ToLower(addr)
 }

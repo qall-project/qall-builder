@@ -73,6 +73,7 @@ func (b *MobyBackend) Build(
 	}
 
 	pr, pw := io.Pipe()
+	defer pr.Close()
 
 	go func() {
 		pw.CloseWithError(writeDirTar(contextDir, pw))
@@ -89,7 +90,6 @@ func (b *MobyBackend) Build(
 	})
 
 	if err != nil {
-		_ = pr.Close()
 		return object.BuildResult{}, fmt.Errorf("docker image build (%s): %w", imageTag, err)
 	}
 	defer resp.Body.Close()
@@ -106,7 +106,7 @@ func (b *MobyBackend) Build(
 	return object.BuildResult{ImageTag: imageTag}, nil
 }
 
-func (b *MobyBackend) Prune(ctx context.Context, keepDuration time.Duration, keepBytes int64) (int64, error) {
+func (b *MobyBackend) Prune(ctx context.Context, _ time.Duration, keepBytes int64) (int64, error) {
 	res, err := b.cli.BuildCachePrune(ctx, client.BuildCachePruneOptions{
 		ReservedSpace: keepBytes,
 	})

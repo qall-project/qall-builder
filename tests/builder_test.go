@@ -63,6 +63,7 @@ func (s *stubBackend) Prune(_ context.Context, keepDuration time.Duration, keepB
 	s.lastKeepDur = keepDuration
 	s.lastKeepBytes = keepBytes
 	s.mu.Unlock()
+
 	return 1024 * 1024, nil
 }
 
@@ -83,14 +84,14 @@ func TestBuilder_ValidationErrors(t *testing.T) {
 	backend := &stubBackend{}
 	gen := dockerfile.NewGenerator()
 
-	if _, err := core.NewBuilder(nil, gen, core.Config{}, nil); err == nil {
+	if _, err := core.NewCore(nil, gen, core.Config{}, nil); err == nil {
 		t.Fatal("expected error when backend is nil")
 	}
-	if _, err := core.NewBuilder(backend, nil, core.Config{}, nil); err == nil {
+	if _, err := core.NewCore(backend, nil, core.Config{}, nil); err == nil {
 		t.Fatal("expected error when generator is nil")
 	}
 
-	b, err := core.NewBuilder(backend, gen, core.Config{}, nil)
+	b, err := core.NewCore(backend, gen, core.Config{}, nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -102,7 +103,7 @@ func TestBuilder_ValidationErrors(t *testing.T) {
 
 func TestBuilder_ConcurrencyBoundAndSingleflightDeduplication(t *testing.T) {
 	backend := &stubBackend{buildDelay: 40 * time.Millisecond}
-	b, err := core.NewBuilder(backend, dockerfile.NewGenerator(), core.Config{
+	b, err := core.NewCore(backend, dockerfile.NewGenerator(), core.Config{
 		MaxConcurrency: 2,
 	}, nil)
 	if err != nil {
@@ -165,7 +166,7 @@ func TestBuilder_ImageCheckerCacheHitAndForceRebuild(t *testing.T) {
 	}
 	backend := &stubBackend{}
 
-	b, err := core.NewBuilder(backend, gen, core.Config{
+	b, err := core.NewCore(backend, gen, core.Config{
 		MaxConcurrency: 2,
 		ImageChecker:   checker,
 	}, nil)
@@ -207,7 +208,7 @@ func TestBuilder_ImageCheckerCacheHitAndForceRebuild(t *testing.T) {
 
 func TestBuilder_ContextCancellationWhileWaitingForSlot(t *testing.T) {
 	backend := &stubBackend{buildDelay: 150 * time.Millisecond}
-	b, err := core.NewBuilder(backend, dockerfile.NewGenerator(), core.Config{
+	b, err := core.NewCore(backend, dockerfile.NewGenerator(), core.Config{
 		MaxConcurrency: 1,
 	}, nil)
 	if err != nil {
@@ -243,7 +244,7 @@ func TestBuilder_ContextCancellationWhileWaitingForSlot(t *testing.T) {
 
 func TestBuilder_RunGCAndBackgroundWorker(t *testing.T) {
 	backend := &stubBackend{}
-	b, err := core.NewBuilder(backend, dockerfile.NewGenerator(), core.Config{
+	b, err := core.NewCore(backend, dockerfile.NewGenerator(), core.Config{
 		GCInterval:     25 * time.Millisecond,
 		GCKeepDuration: 12 * time.Hour,
 		GCKeepBytes:    5 * 1024 * 1024 * 1024,
