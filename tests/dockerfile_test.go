@@ -7,13 +7,13 @@ import (
 	"testing"
 
 	"github.com/qall-project/qall-builder/pkg/dockerfile"
-	"github.com/qall-project/qall-builder/pkg/object"
+	dataobject "github.com/qall-project/qall-data/go/pkg/object"
 )
 
 func TestGenerator_StandardPayload(t *testing.T) {
 	gen := dockerfile.NewGenerator()
 
-	rendered, err := gen.Render(object.BuildPayload{
+	rendered, err := gen.Render(dataobject.Payload{
 		Type:               "task_payload",
 		CodeFormat:         "qall v1",
 		Image:              "python:3.12-slim",
@@ -45,7 +45,7 @@ func TestGenerator_StandardPayload(t *testing.T) {
 func TestGenerator_DefaultBaseImageAndNoVersionPin(t *testing.T) {
 	gen := dockerfile.NewGenerator()
 
-	rendered, err := gen.Render(object.BuildPayload{}, false)
+	rendered, err := gen.Render(dataobject.Payload{}, false)
 	if err != nil {
 		t.Fatalf("unexpected render error: %v", err)
 	}
@@ -71,7 +71,7 @@ func TestGenerator_RawDockerfileOverride(t *testing.T) {
 	gen := dockerfile.NewGenerator()
 
 	raw := "FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04\nRUN pip install torch==2.4.0\n"
-	rendered, err := gen.Render(object.BuildPayload{
+	rendered, err := gen.Render(dataobject.Payload{
 		Image:              "ignored-base:latest",
 		RuntimeQallVersion: "9.9.9",
 		Requirements:       []string{"ignored-package"},
@@ -108,7 +108,7 @@ func TestGenerator_PrepareContextWithLocalDevSDK(t *testing.T) {
 	}
 
 	workDir := t.TempDir()
-	dfPath, err := gen.PrepareContext(workDir, object.BuildPayload{Image: "python:3.11-slim"}, devDir)
+	dfPath, err := gen.PrepareContext(workDir, dataobject.Payload{Image: "python:3.11-slim"}, devDir)
 	if err != nil {
 		t.Fatalf("PrepareContext failed: %v", err)
 	}
@@ -132,12 +132,12 @@ func TestGenerator_PrepareContextWithLocalDevSDK(t *testing.T) {
 func TestGenerator_ComputeImageTagDeterminismAndDevFingerprint(t *testing.T) {
 	gen := dockerfile.NewGenerator()
 
-	p1 := object.BuildPayload{
+	p1 := dataobject.Payload{
 		Image:              "python:3.11-slim",
 		RuntimeQallVersion: "0.4.0",
 		Requirements:       []string{"numpy", "scipy"},
 	}
-	p2 := object.BuildPayload{
+	p2 := dataobject.Payload{
 		Image:              "python:3.11-slim",
 		RuntimeQallVersion: "0.4.0",
 		Requirements:       []string{"numpy", "qiskit"},

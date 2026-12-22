@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	buildobject "github.com/qall-project/qall-builder/pkg/object"
 	"github.com/qall-project/qall-data/go/pkg/object"
 )
 
@@ -82,7 +83,7 @@ func (g *Generator) PrepareContext(workDir string, payload object.Payload, devDi
 // Render produces the exact Dockerfile expected by qall task/worker containers.
 // ENTRYPOINT is intentionally omitted because qall-daemon sets Cmd/Entrypoint at container start.
 func (g *Generator) Render(payload object.Payload, useLocalDevSDK bool) (string, error) {
-	managedLabel := fmt.Sprintf("LABEL %s=%q\n", object.ManagedLabelKey, object.ManagedLabelValue)
+	managedLabel := fmt.Sprintf("LABEL %s=%q\n", buildobject.ManagedLabelKey, buildobject.ManagedLabelValue)
 
 	// When a raw Dockerfile is provided, ignore Image, Requirements, and RuntimeQallVersion.
 	if raw := strings.TrimSpace(payload.Dockerfile); raw != "" {

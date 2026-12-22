@@ -1,9 +1,13 @@
 package object
 
-import "io"
+import (
+	"io"
+
+	"github.com/qall-project/qall-data/go/pkg/object"
+)
 
 type BuildRequest struct {
-	Payload         BuildPayload
+	Payload         object.Payload
 	TargetImageName string             // Repository / image name without tag (e.g. "qall-task" or "rg.fr-par.scw.cloud/uncs/qall-task")
 	DevDir          string             // Optional local qall SDK directory (used in local dev mode instead of PyPI)
 	ForceRebuild    bool               // When true, bypasses local/registry existence check

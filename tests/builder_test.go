@@ -11,6 +11,7 @@ import (
 	"github.com/qall-project/qall-builder/pkg/core"
 	"github.com/qall-project/qall-builder/pkg/dockerfile"
 	"github.com/qall-project/qall-builder/pkg/object"
+	dataobject "github.com/qall-project/qall-data/go/pkg/object"
 )
 
 type stubBackend struct {
@@ -111,7 +112,7 @@ func TestBuilder_ConcurrencyBoundAndSingleflightDeduplication(t *testing.T) {
 	}
 
 	// 6 concurrent builds across 3 distinct dependency sets (1 payload duplicated 4 times)
-	requests := []object.BuildPayload{
+	requests := []dataobject.Payload{
 		{Image: "python:3.11-slim", Requirements: []string{"numpy"}},
 		{Image: "python:3.11-slim", Requirements: []string{"numpy"}},
 		{Image: "python:3.11-slim", Requirements: []string{"numpy"}},
@@ -126,7 +127,7 @@ func TestBuilder_ConcurrencyBoundAndSingleflightDeduplication(t *testing.T) {
 
 	for i, payload := range requests {
 		wg.Add(1)
-		go func(idx int, pl object.BuildPayload) {
+		go func(idx int, pl dataobject.Payload) {
 			defer wg.Done()
 			results[idx], errs[idx] = b.Build(context.Background(), object.BuildRequest{
 				TargetImageName: "qall-task",
@@ -155,7 +156,7 @@ func TestBuilder_ConcurrencyBoundAndSingleflightDeduplication(t *testing.T) {
 
 func TestBuilder_ImageCheckerCacheHitAndForceRebuild(t *testing.T) {
 	gen := dockerfile.NewGenerator()
-	payload := object.BuildPayload{Image: "python:3.11-slim", Requirements: []string{"torch"}}
+	payload := dataobject.Payload{Image: "python:3.11-slim", Requirements: []string{"torch"}}
 	expectedTag, err := gen.ComputeImageTag("qall-task", payload, "")
 	if err != nil {
 		t.Fatal(err)
@@ -227,7 +228,7 @@ func TestBuilder_ContextCancellationWhileWaitingForSlot(t *testing.T) {
 		defer close(doneFirst)
 		_, _ = b.Build(context.Background(), object.BuildRequest{
 			TargetImageName: "qall-task",
-			Payload:         object.BuildPayload{Image: "python:3.11-slim"},
+			Payload:         dataobject.Payload{Image: "python:3.11-slim"},
 		})
 	}()
 
@@ -239,7 +240,7 @@ func TestBuilder_ContextCancellationWhileWaitingForSlot(t *testing.T) {
 
 	_, err = b.Build(ctx, object.BuildRequest{
 		TargetImageName: "qall-task",
-		Payload:         object.BuildPayload{Image: "python:3.12-slim"},
+		Payload:         dataobject.Payload{Image: "python:3.12-slim"},
 	})
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("expected DeadlineExceeded, got %v", err)
