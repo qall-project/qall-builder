@@ -179,12 +179,15 @@ func TestBuilder_ImageCheckerCacheHitAndForceRebuild(t *testing.T) {
 		TargetImageName: "qall-task",
 		Payload:         payload,
 	})
+
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
+
 	if !res.Cached || res.ImageTag != expectedTag {
 		t.Fatalf("expected Cached=true for %q, got %+v", expectedTag, res)
 	}
+
 	if backend.buildCalls.Load() != 0 {
 		t.Fatalf("expected 0 backend calls on cache hit, got %d", backend.buildCalls.Load())
 	}
@@ -195,12 +198,15 @@ func TestBuilder_ImageCheckerCacheHitAndForceRebuild(t *testing.T) {
 		Payload:         payload,
 		ForceRebuild:    true,
 	})
+
 	if err != nil {
 		t.Fatalf("unexpected error on ForceRebuild: %v", err)
 	}
+
 	if resForced.Cached {
 		t.Fatalf("expected Cached=false when ForceRebuild=true")
 	}
+
 	if backend.buildCalls.Load() != 1 {
 		t.Fatalf("expected 1 backend call on ForceRebuild, got %d", backend.buildCalls.Load())
 	}
@@ -257,9 +263,11 @@ func TestBuilder_RunGCAndBackgroundWorker(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RunGC failed: %v", err)
 	}
+
 	if reclaimed != 1024*1024 {
 		t.Fatalf("unexpected reclaimed bytes: %d", reclaimed)
 	}
+
 	if backend.lastKeepDur != 12*time.Hour || backend.lastKeepBytes != 5*1024*1024*1024 {
 		t.Fatalf("unexpected GC keep options: dur=%v bytes=%d", backend.lastKeepDur, backend.lastKeepBytes)
 	}
