@@ -62,7 +62,7 @@ func TestGenerator_DefaultBaseImageAndNoVersionPin(t *testing.T) {
 		t.Errorf("did not expect extra system libs when requirements list is empty:\n%s", rendered)
 	}
 
-	if !strings.Contains(rendered, "RUN uv tool install 'qall' --python 3.13") {
+	if !strings.Contains(rendered, "RUN uv tool install qall --python 3.13") {
 		t.Errorf("expected unpinned qall install, got:\n%s", rendered)
 	}
 }
