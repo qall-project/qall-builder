@@ -17,14 +17,3 @@ const (
 	// (useful for serving built images directly from a build-worker HTTP/OCI endpoint).
 	OutputModeOCIArchive OutputMode = "oci_archive"
 )
-
-// BuildPayload mirrors the Qall TaskPayload / WorkerPayload block representation.
-type BuildPayload struct {
-	Type               string   // e.g. "task_payload" or "worker_payload"
-	CodeFormat         string   // e.g. "qall v1"
-	Code               string   // Task/worker payload (mounted at runtime via /registry, not baked unless custom Dockerfile)
-	Requirements       []string // Python packages passed as `--with` to `uv tool install`
-	Image              string   // Base image (defaults to "python:3.11-slim" when empty)
-	RuntimeQallVersion string   // Pinned qall SDK version (e.g. "0.4.2")
-	Dockerfile         string   // Optional raw Dockerfile; when non-empty, Image, Requirements, and RuntimeQallVersion are ignored
-}

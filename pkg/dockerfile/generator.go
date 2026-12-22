@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/qall-project/qall-builder/pkg/object"
+	"github.com/qall-project/qall-data/go/pkg/object"
 )
 
 const DefaultBaseImage = "python:3.11-slim"
@@ -22,7 +22,7 @@ func NewGenerator() *Generator {
 
 // ComputeImageTag computes the deterministic content-addressed image tag (<targetImageName>:<sha256[:16]>)
 // matching the exact cache key semantics of qall-daemon.
-func (g *Generator) ComputeImageTag(targetImageName string, payload object.BuildPayload, devDir string) (string, error) {
+func (g *Generator) ComputeImageTag(targetImageName string, payload object.Payload, devDir string) (string, error) {
 	if strings.TrimSpace(targetImageName) == "" {
 		return "", fmt.Errorf("dockerfile generator: targetImageName is required")
 	}
@@ -54,7 +54,7 @@ func (g *Generator) ComputeImageTag(targetImageName string, payload object.Build
 
 // PrepareContext writes the generated (or raw) Dockerfile and optional local SDK sources into workDir,
 // returning the path to the Dockerfile.
-func (g *Generator) PrepareContext(workDir string, payload object.BuildPayload, devDir string) (string, error) {
+func (g *Generator) PrepareContext(workDir string, payload object.Payload, devDir string) (string, error) {
 	if workDir == "" {
 		return "", fmt.Errorf("dockerfile generator: workDir is required")
 	}
@@ -81,7 +81,7 @@ func (g *Generator) PrepareContext(workDir string, payload object.BuildPayload, 
 
 // Render produces the exact Dockerfile expected by qall task/worker containers.
 // ENTRYPOINT is intentionally omitted because qall-daemon sets Cmd/Entrypoint at container start.
-func (g *Generator) Render(payload object.BuildPayload, useLocalDevSDK bool) (string, error) {
+func (g *Generator) Render(payload object.Payload, useLocalDevSDK bool) (string, error) {
 	managedLabel := fmt.Sprintf("LABEL %s=%q\n", object.ManagedLabelKey, object.ManagedLabelValue)
 
 	// When a raw Dockerfile is provided, ignore Image, Requirements, and RuntimeQallVersion.
