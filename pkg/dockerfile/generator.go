@@ -12,7 +12,7 @@ import (
 	"github.com/qall-project/qall-data/go/pkg/object"
 )
 
-const DefaultBaseImage = "python:3.11-slim"
+const DefaultBaseImage = "python:3.13-slim"
 
 type Generator struct{}
 
