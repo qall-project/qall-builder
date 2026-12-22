@@ -119,8 +119,8 @@ func (g *Generator) Render(payload object.Payload, useLocalDevSDK bool) (string,
 		toolInstall = "RUN uv tool install /qall-workspace/qall --python 3.13 --constraints /qall-constraints.txt"
 	} else {
 		toolInstall = fmt.Sprintf(
-			"RUN uv tool install qall%s --python 3.13",
-			qallVersionArg(payload.RuntimeQallVersion),
+			"RUN uv tool install %s --python 3.13",
+			shellQuoteSingle("qall"+qallVersionArg(payload.RuntimeQallVersion)),
 		)
 	}
 
@@ -128,12 +128,20 @@ func (g *Generator) Render(payload object.Payload, useLocalDevSDK bool) (string,
 		// System libs required by common scientific/vision dependencies (e.g., opencv)
 		dockerfile.WriteString("RUN apt-get update && apt-get install -y libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*\n")
 
+		var quotedReqs []string
 		for _, reqGroup := range payload.Requirements {
 			safeRequirements := strings.ReplaceAll(reqGroup, "\n", " ")
-			safeRequirements = strings.ReplaceAll(safeRequirements, "\r", "")
+			safeRequirements = strings.ReplaceAll(safeRequirements, "\r", " ")
 
 			for _, req := range strings.Fields(safeRequirements) {
-				toolInstall += fmt.Sprintf(" --with %s", req)
+				quotedReqs = append(quotedReqs, shellQuoteSingle(req))
+			}
+		}
+
+		if len(quotedReqs) > 0 {
+			dockerfile.WriteString("RUN apt-get update && apt-get install -y libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*\n")
+			for _, qReq := range quotedReqs {
+				toolInstall += " --with " + qReq
 			}
 		}
 	}
@@ -248,4 +256,8 @@ func validateSimpleToken(field, val string, allowEmpty bool) error {
 	}
 
 	return nil
+}
+
+func shellQuoteSingle(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }
