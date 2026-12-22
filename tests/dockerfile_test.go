@@ -53,17 +53,11 @@ func TestGenerator_DefaultBaseImageAndNoVersionPin(t *testing.T) {
 	if !strings.Contains(rendered, "FROM "+dockerfile.DefaultBaseImage) {
 		t.Errorf("expected default base image %s, got:\n%s", dockerfile.DefaultBaseImage, rendered)
 	}
-
-	if !strings.Contains(rendered, "RUN uv tool install qall --python 3.13") {
+	if !strings.Contains(rendered, "RUN uv tool install 'qall' --python 3.13") {
 		t.Errorf("expected unpinned qall install, got:\n%s", rendered)
 	}
-
 	if strings.Contains(rendered, "libgl1") {
 		t.Errorf("did not expect extra system libs when requirements list is empty:\n%s", rendered)
-	}
-
-	if !strings.Contains(rendered, "RUN uv tool install qall --python 3.13") {
-		t.Errorf("expected unpinned qall install, got:\n%s", rendered)
 	}
 }
 

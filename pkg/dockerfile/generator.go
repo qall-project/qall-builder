@@ -36,7 +36,7 @@ func (g *Generator) ComputeImageTag(targetImageName string, payload object.Paylo
 		hashInput = fmt.Sprintf(
 			"%s|qall:%s|%s",
 			baseImage,
-			payload.RuntimeQallVersion,
+			strings.TrimSpace(payload.RuntimeQallVersion),
 			strings.Join(payload.Requirements, "|"),
 		)
 	}
@@ -110,6 +110,11 @@ func (g *Generator) Render(payload object.Payload, useLocalDevSDK bool) (string,
 
 	var toolInstall string
 
+	qallVersion := strings.TrimSpace(payload.RuntimeQallVersion)
+	if err := validateSimpleToken("runtime_qall_version", qallVersion, true); err != nil {
+		return "", err
+	}
+
 	if useLocalDevSDK {
 		dockerfile.WriteString("COPY qall /qall-workspace/qall\n")
 		dockerfile.WriteString(
@@ -120,29 +125,25 @@ func (g *Generator) Render(payload object.Payload, useLocalDevSDK bool) (string,
 	} else {
 		toolInstall = fmt.Sprintf(
 			"RUN uv tool install %s --python 3.13",
-			shellQuoteSingle("qall"+qallVersionArg(payload.RuntimeQallVersion)),
+			shellQuoteSingle("qall"+qallVersionArg(qallVersion)),
 		)
 	}
 
-	if len(payload.Requirements) > 0 {
+	var quotedReqs []string
+	for _, reqGroup := range payload.Requirements {
+		safeRequirements := strings.ReplaceAll(reqGroup, "\n", " ")
+		safeRequirements = strings.ReplaceAll(safeRequirements, "\r", " ")
+
+		for _, req := range strings.Fields(safeRequirements) {
+			quotedReqs = append(quotedReqs, shellQuoteSingle(req))
+		}
+	}
+
+	if len(quotedReqs) > 0 {
 		// System libs required by common scientific/vision dependencies (e.g., opencv)
 		dockerfile.WriteString("RUN apt-get update && apt-get install -y libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*\n")
-
-		var quotedReqs []string
-		for _, reqGroup := range payload.Requirements {
-			safeRequirements := strings.ReplaceAll(reqGroup, "\n", " ")
-			safeRequirements = strings.ReplaceAll(safeRequirements, "\r", " ")
-
-			for _, req := range strings.Fields(safeRequirements) {
-				quotedReqs = append(quotedReqs, shellQuoteSingle(req))
-			}
-		}
-
-		if len(quotedReqs) > 0 {
-			dockerfile.WriteString("RUN apt-get update && apt-get install -y libgl1 libglib2.0-0 && rm -rf /var/lib/apt/lists/*\n")
-			for _, qReq := range quotedReqs {
-				toolInstall += " --with " + qReq
-			}
+		for _, qReq := range quotedReqs {
+			toolInstall += " --with " + qReq
 		}
 	}
 
@@ -181,32 +182,40 @@ func hashDirContent(dir string) ([]byte, error) {
 		if err != nil {
 			return err
 		}
+
 		rel, err := filepath.Rel(dir, path)
 		if err != nil || rel == "." {
 			return err
 		}
+
 		if entry.IsDir() {
 			if shouldSkipDevPath(rel) {
 				return filepath.SkipDir
 			}
 			return nil
 		}
+
 		if !entry.Type().IsRegular() || shouldSkipDevPath(rel) {
 			return nil
 		}
+
 		data, err := os.ReadFile(path)
+
 		if err != nil {
 			return err
 		}
+
 		h.Write([]byte(rel))
 		h.Write([]byte{0})
 		h.Write(data)
 		h.Write([]byte{0})
 		return nil
 	})
+
 	if err != nil {
 		return nil, err
 	}
+
 	return h.Sum(nil), nil
 }
 
@@ -215,27 +224,34 @@ func copyFilteredDir(srcDir, dstDir string) error {
 		if err != nil {
 			return err
 		}
+
 		rel, err := filepath.Rel(srcDir, path)
+
 		if err != nil {
 			return err
 		}
+
 		if entry.IsDir() {
 			if rel != "." && shouldSkipDevPath(rel) {
 				return filepath.SkipDir
 			}
 			return os.MkdirAll(filepath.Join(dstDir, rel), 0755)
 		}
+
 		if !entry.Type().IsRegular() || shouldSkipDevPath(rel) {
 			return nil
 		}
+
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}
+
 		info, err := entry.Info()
 		if err != nil {
 			return err
 		}
+
 		return os.WriteFile(filepath.Join(dstDir, rel), data, info.Mode().Perm())
 	})
 }
